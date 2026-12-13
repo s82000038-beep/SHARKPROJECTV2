@@ -1,14 +1,16 @@
-cpp
+#define NOMINMAX
 #include <windows.h>
 #include <string>
 #include <cwchar>
 #include <vector>
-#include <lmcons.h>
+
+// Заголовок для GetUserNameW
+#include <Lmcons.h> 
 
 #pragma comment(lib, "advapi32.lib")
 
 HWND hMainWnd, hEdit, hTimerLabel, hBtn, hText1, hText2;
-int secondsLeft = 43200; // 12 часов
+int secondsLeft = 43200;
 bool unlocked = false;
 bool showIntro = true;
 int introStep = 0; 
@@ -140,7 +142,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         hKeyboardHook = SetWindowsHookExW(WH_KEYBOARD_LL, LowLevelKeyboardProc, GetModuleHandle(NULL), 0);
 
         SetTimer(hwnd, 1, 1000, NULL); 
-        SetTimer(hwnd, 3, 50, NULL); // Быстрый вывод для широких символов
+        SetTimer(hwnd, 3, 50, NULL); 
         break;
     }
     case WM_SIZE: {
@@ -165,7 +167,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         }
         if (wParam == 3 && showIntro) {
             introStep++;
-            if (introStep >= 33) { // 33 строки
+            if (introStep >= 33) { 
                 KillTimer(hwnd, 3);
                 showIntro = false;
                 ShowWindow(hText1, SW_SHOW);
@@ -196,7 +198,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             SetTextColor(hdc, RGB(255, 0, 0));
             SetBkMode(hdc, TRANSPARENT);
             
-            // Используем Consolas, чтобы символы были ровными
             HFONT hFontArt = CreateFontW(16, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, FIXED_PITCH | FF_DONTCARE, L"Consolas");
             SelectObject(hdc, hFontArt);
             
